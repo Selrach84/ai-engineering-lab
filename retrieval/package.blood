@@ -1,0 +1,4 @@
+Package {
+    name: "postings"
+    ffi: Ffi { symbols: ["rag_bm25"] }
+}

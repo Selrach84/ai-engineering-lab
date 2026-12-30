@@ -1,0 +1,25 @@
+namespace postings
+
+// A row is (dense chunk number, weighted TF, weighted title TF).
+// The Python caller supplies zeroed accumulators and one range per query token.
+@export("rag_bm25")
+pub fn score(rows: [u32], ranges: [u64], idf: [f64], norm: [f64],
+             mut scores: [f64], mut counts: [u32], field: u64) -> u64 {
+    if ranges.len() != 2 * idf.len() || field < 1 || field > 2 { return 0 }
+    if scores.len() != norm.len() || counts.len() != norm.len() { return 0 }
+    for i in 0..idf.len() {
+        let start = ranges[2 * i]
+        let stop = ranges[2 * i + 1]
+        if start > stop || stop > rows.len() / 3 { return 0 }
+        for j in start..stop {
+            let row = rows[3 * j].to_u64()
+            if row >= norm.len() { return 0 }
+            let tf = rows[3 * j + field].to_u64().to_f64()
+            if tf > 0.0 {
+                scores[row] += idf[i] * ((tf * 2.2) / (tf + norm[row]))
+                counts[row] += 1
+            }
+        }
+    }
+    1
+}
